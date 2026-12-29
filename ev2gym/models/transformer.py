@@ -235,7 +235,8 @@ class Transformer():
 
         if env.config['inflexible_loads']['include']:
             mult = env.config['inflexible_loads']['inflexible_loads_capacity_multiplier_mean']
-            mult = env.tr_rng.normal(mult, 0.1)
+            # a small mean can draw a negative multiplier, which would turn load into generation
+            mult = max(env.tr_rng.normal(mult, 0.1), 0.0)
 
             # scale up the data to match the max_power of the transformers
             self.inflexible_load = self.inflexible_load * \
@@ -269,9 +270,10 @@ class Transformer():
         forecast_uncertainty_std = env.config['inflexible_loads']['forecast_std'] / 100 * \
             self.inflexible_load
 
+        # abs: homes with PV can make the summed load negative at some steps
         self.inflexible_load_forecast = np.random.normal(
             forecast_uncertainty_mean,
-            forecast_uncertainty_std,
+            abs(forecast_uncertainty_std),
             len(self.inflexible_load))
 
         # clip the forecast to the min and max power
